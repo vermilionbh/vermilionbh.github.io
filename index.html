@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENTINEL</title>
+<style>
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+    background-image:
+        radial-gradient(ellipse 2px 13px at 15% 20%, white 40%, transparent 100%),
+        radial-gradient(ellipse 13px 2px at 15% 20%, white 40%, transparent 100%),
+        radial-gradient(ellipse 2px 11px at 75% 30%, white 40%, transparent 100%),
+        radial-gradient(ellipse 11px 2px at 75% 30%, white 40%, transparent 100%),
+        radial-gradient(ellipse 2px 15px at 85% 75%, white 40%, transparent 100%),
+        radial-gradient(ellipse 15px 2px at 85% 75%, white 40%, transparent 100%),
+        radial-gradient(ellipse 2px 9px at 35% 85%, white 40%, transparent 100%),
+        radial-gradient(ellipse 9px 2px at 35% 85%, white 40%, transparent 100%);
+    animation: sparkle 3s ease-in-out infinite alternate;
+}
+
+body::after {
+    filter: blur(3px);
+    opacity: 0.5;
+    animation-delay: 1.5s;
+}
+
+@keyframes sparkle {
+    from { opacity: 0.2; }
+    to { opacity: 0.9; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: sans-serif;
+    background: linear-gradient(145deg,#ffc5dc,#ff75b5,#ffb2d0);
+    color: #a90062;
+    min-height: 100vh;
+    padding: 22px;
+}
+
+header { text-align:center; padding:100px 10px 25px; }
+
+.logo {
+    font-size:38px;
+    font-weight:bold;
+    letter-spacing:3px;
+    color:#ec168b;
+    text-shadow:0 0 18px white;
+}
+
+.subtitle { font-size:12px; letter-spacing:3px; }
+
+.card {
+    background:rgba(255,255,255,.65);
+    border:2px solid white;
+    border-radius:25px;
+    padding:23px;
+    margin:18px auto;
+    max-width:500px;
+    box-shadow:0 8px 30px #ed409b55;
+    backdrop-filter:blur(15px);
+}
+
+h2 { text-align:center; color:#ed168c; }
+
+.status { text-align:center; font-size:18px; padding:15px; }
+
+button {
+    width:100%;
+    padding:16px;
+    margin-top:12px;
+    border:2px solid white;
+    border-radius:40px;
+    background:linear-gradient(90deg,#ff78b9,#ed168c);
+    color:white;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.info { line-height:2.2; font-size:14px; }
+
+footer { text-align:center; font-size:11px; padding:25px 5px; }
+
+pre {
+    direction:ltr;
+    text-align:left;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    background:#ffffff99;
+    padding:12px;
+    border-radius:15px;
+}
+</style>
+</head>
+
+<body>
+<div id="speedResult" style="position:absolute;top:58px;right:15px;text-align:right;color:#a90062;font-size:13px;"></div>
+
+<button onclick="speedTest()" style="position:absolute;top:15px;right:15px;width:auto;padding:9px 15px;margin:0;font-size:12px;background:rgba(255,255,255,.7);color:#ed168c;border:1px solid white;">↗ سنجش پهنای باند</button>
+<header>
+<div class="logo">SENTINEL </div>
+<div class="subtitle">NETWORK SECURITY SYSTEM</div>
+</header>
+
+<div class="card">
+<h2>داشبورد امنیتی</h2>
+
+<div class="status">
+🟢 سیستم پایش آماده است
+</div>
+
+<button onclick="scanNetwork()">تحلیل شبکه</button>
+<button onclick="loadReports()">📊 گزارش‌های امنیتی</button>
+
+<div id="network" style="margin-top:20px">
+اطلاعات شبکه هنوز دریافت نشده است.
+</div>
+
+<div id="reports" style="margin-top:20px"></div>
+</div>
+
+<div class="card">
+<h2>اطلاعات سازنده</h2>
+<div class="info">
+نام سازنده: Naha Balali<br>
+نام مدرسه: هیئت امنایی سوره<br>
+نام کلاس: نهم مائده<br>
+نسخه: 2.0.0<br>
+سال ساخت: ۱۴۰۵
+</div>
+</div>
+
+<footer>
+© 2026 SENTINEL<br>
+NETWORK SECURITY SYSTEM
+</footer>
+
+<script>
+const STORAGE_KEY = "sentinel_web_events_v1";
+
+function loadSavedEvents() {
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch {
+        return [];
+    }
+}
+
+function saveWebEvent(score, level) {
+    const events = loadSavedEvents();
+    const now = new Date().toLocaleString("fa-IR");
+    events.unshift({ score, level, time: now });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(events.slice(0, 20)));
+}
+
+async function scanNetwork() {
+    const box = document.getElementById("network");
+    box.innerHTML = "در حال تحلیل شبکه...";
+
+    const start = performance.now();
+    let online = navigator.onLine;
+    let publicIp = "نامشخص";
+    let latency = null;
+
+    try {
+        const res = await fetch("https://api.ipify.org?format=json");
+        const json = await res.json();
+        publicIp = json.ip || "نامشخص";
+        latency = Math.round(performance.now() - start);
+        online = true;
+    } catch {
+        latency = Math.round(performance.now() - start);
+    }
+
+    let score = 0;
+    if (!online) score += 35;
+    if (latency && latency > 1000) score += 15;
+    const level = score >= 60 ? "HIGH" : (score >= 30 ? "MEDIUM" : "LOW");
+    saveWebEvent(score, level);
+
+    box.innerHTML = `
+    <h3>اطلاعات شبکه</h3>
+    <p>وضعیت مرورگر: ${navigator.onLine ? "آنلاین 🟢" : "آفلاین 🔴"}</p>
+    <p>IP عمومی: ${publicIp}</p>
+    <p>تأخیر تقریبی: ${latency ?? "نامشخص"} ms</p>
+    <p>امتیاز ریسک: ${score} / 100 (${level})</p>
+    <h3>جزئیات مرورگر</h3>
+    <pre>${JSON.stringify({
+        userAgent: navigator.userAgent,
+        language: navigator.language,
+        platform: navigator.platform
+    }, null, 2)}</pre>
+    `;
+}
+
+function loadReports() {
+    const box = document.getElementById("reports");
+    const events = loadSavedEvents();
+    const summary = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+
+    for (const ev of events) {
+        summary[ev.level] = (summary[ev.level] || 0) + 1;
+    }
+
+    box.innerHTML = `
+    <h3>گزارش امنیتی</h3>
+    <p>🔴 پرخطر: ${summary.HIGH}</p>
+    <p>🟠 متوسط: ${summary.MEDIUM}</p>
+    <p>🟢 کم‌خطر: ${summary.LOW}</p>
+    <h3>آخرین رویدادها</h3>
+    ${events.length ? events.slice(0, 10).map(e =>
+        `<p>امتیاز: ${e.score} | سطح: ${e.level} | زمان: ${e.time}</p>`
+    ).join("") : "<p>هنوز رویدادی ثبت نشده است.</p>"}
+    `;
+}
+
+async function speedTest() {
+    const box = document.getElementById("speedResult");
+    box.innerHTML = "در حال اندازه‌گیری سرعت...";
+    try {
+        const bytes = 2_000_000;
+        const start = performance.now();
+        const response = await fetch(`https://speed.cloudflare.com/__down?bytes=${bytes}&r=${Date.now()}`, { cache: "no-store" });
+        const buf = await response.arrayBuffer();
+        const seconds = (performance.now() - start) / 1000;
+        const mbps = ((buf.byteLength * 8) / seconds / 1_000_000).toFixed(2);
+        box.innerHTML = "سرعت دانلود: " + mbps + " Mbps";
+    } catch {
+        box.innerHTML = "تست سرعت ناموفق بود";
+    }
+}
+</script>
+</body>
+  </html>
+  
